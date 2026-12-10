@@ -22,6 +22,30 @@ enum SupplierStatus {
   PENDING // just signed up, awaiting admin approval
   APPROVED // can receive inquiries and respond
   SUSPENDED // temporarily blocked by admin
+  PAUSED // temporarily unavailable
+  REMOVED // archived, can be restored
+  DELETED // login disabled, business records retained
+}
+
+model SupplierLifecycleEvent {
+  id              String   @id @default(uuid())
+  supplierId      String
+  userId          String
+  companyName     String
+  supplierEmail   String
+  actorId         String?
+  actorEmail      String
+  previousStatus  String?
+  nextStatus      String
+  action          String
+  reason          String
+  requestId       String?
+  authSyncPending Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@index([supplierId, createdAt(sort: Desc), id])
+  @@index([createdAt(sort: Desc), id])
+  @@index([authSyncPending])
 }
 
 enum InquiryStatus {

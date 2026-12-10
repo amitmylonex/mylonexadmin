@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { Dialog } from "./ui/Dialog";
 import { Button } from "./Button";
 import { AlertCircle, CheckCircle2, ShieldAlert } from "lucide-react";
 import { apiRequest } from "../lib/api";
@@ -28,8 +29,14 @@ export function StatusUpdateModal({
       : "APPROVED"
   );
   const [reason, setReason] = useState("");
+  const [confirmation, setConfirmation] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    setSelectedStatus(currentStatus === "APPROVED" ? "SUSPENDED" : "APPROVED");
+    setReason(""); setConfirmation(""); setError(null);
+  }, [isOpen, currentStatus]);
 
   if (!isOpen) return null;
 
@@ -50,6 +57,7 @@ export function StatusUpdateModal({
           expectedCurrentStatus: currentStatus,
           nextStatus: selectedStatus,
           reason: reason.trim(),
+          ...(selectedStatus === "DELETED" ? { confirmation } : {}),
         }),
       });
 
@@ -69,17 +77,14 @@ export function StatusUpdateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="supplier-status-title" className="bg-white rounded-xl shadow-xl max-w-md w-full border border-slate-200 overflow-hidden">
-        <div className="p-6">
+    <Dialog open={isOpen} title="Update Supplier Status" onClose={onClose} busy={isLoading}>
+        <div className="min-w-0">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
-              <h2 id="supplier-status-title" className="text-base font-semibold text-slate-900">
-                Update Supplier Status
-              </h2>
+              <p className="text-base font-semibold text-slate-900">Supplier account</p>
               <p className="text-xs text-slate-500 font-medium">{companyName}</p>
             </div>
           </div>
@@ -92,6 +97,7 @@ export function StatusUpdateModal({
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            <fieldset disabled={isLoading || currentStatus === "DELETED"} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
                 Current Status
@@ -117,8 +123,16 @@ export function StatusUpdateModal({
                 {currentStatus !== "SUSPENDED" && (
                   <option value="SUSPENDED">SUSPENDED (Temporarily block participation)</option>
                 )}
+                {currentStatus !== "PAUSED" && <option value="PAUSED">PAUSED (Temporarily unavailable)</option>}
+                {currentStatus !== "REMOVED" && <option value="REMOVED">REMOVED (Archive; can be restored)</option>}
+                <option value="DELETED">DELETE ACCOUNT (Disable login; retain history)</option>
               </select>
             </div>
+            <p className="text-xs text-slate-600">Only approved suppliers receive new RFQs. Paused, suspended and removed suppliers can be approved again. Existing business records are retained.</p>
+            {selectedStatus === "DELETED" && <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs space-y-2">
+              <p>Delete this supplier account? Login will be disabled. Orders, quotes, catalog and admin history will remain. This account cannot be reactivated here.</p>
+              <label className="block font-semibold">Type DELETE to confirm<input aria-label="Deletion confirmation" className="input mt-1 w-full" value={confirmation} onChange={e => setConfirmation(e.target.value)} required pattern="DELETE" autoComplete="off" /></label>
+            </div>}
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
@@ -135,9 +149,10 @@ export function StatusUpdateModal({
                 required
               />
               <p className="text-[11px] text-slate-500 mt-1">
-                This note is recorded in the backend audit log alongside your operator ID.
+                This note and your admin identity will appear in supplier account history.
               </p>
             </div>
+            </fieldset>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
               <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isLoading}>
@@ -161,7 +176,6 @@ export function StatusUpdateModal({
             </div>
           </form>
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

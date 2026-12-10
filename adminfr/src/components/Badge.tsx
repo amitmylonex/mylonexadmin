@@ -32,6 +32,12 @@ export function SupplierStatusBadge({ status }: { status: string }) {
       return <Badge variant="warning">Pending Approval</Badge>;
     case "SUSPENDED":
       return <Badge variant="destructive">Suspended</Badge>;
+    case "PAUSED":
+      return <Badge variant="warning">Paused</Badge>;
+    case "REMOVED":
+      return <Badge variant="outline">Removed</Badge>;
+    case "DELETED":
+      return <Badge variant="destructive">Account deleted</Badge>;
     default:
       return <Badge variant="outline">{status}</Badge>;
   }

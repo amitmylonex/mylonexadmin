@@ -1,0 +1,20 @@
+{
+  "date": "2026-11-24",
+  "frontendBuild": "passed",
+  "backendTypecheck": "passed",
+  "backendTests": {
+    "passed": 139,
+    "failed": 0
+  },
+  "browserTests": {
+    "distinctPassed": 53,
+    "runGroups": [
+      "38 workflow/navigation tests passed",
+      "20 of 21 catalog/quote/queue tests passed; catalog explicit-open expectation corrected",
+      "4 focused tests passed, including corrected catalog expectation and new mobile match queue check"
+    ]
+  },
+  "sharedDatabaseWrites": false,
+  "backendRuntimeChanged": false,
+  "fullModuleVisualParityClaimed": false
+}

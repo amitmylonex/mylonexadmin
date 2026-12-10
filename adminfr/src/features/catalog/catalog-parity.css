@@ -5,3 +5,31 @@
 .original-admin-catalog .catalog-form-section > .grid {min-width:0;}
 .original-admin-catalog .catalog-form-section label {min-width:0;}
 .original-admin-catalog .catalog-form-section input, .original-admin-catalog .catalog-form-section select, .original-admin-catalog .catalog-form-section textarea {max-width:100%;}
+
+/* Catalog panels share the screen with navigation and, on wide screens, another
+   form. Adapt nested capability fields to their actual panel width. */
+.original-admin-catalog .catalog-authoring-panel { container-type: inline-size; }
+@container (max-width: 767px) {
+  .original-admin-catalog .capability-field-grid.is-three,
+  .original-admin-catalog .capability-field-grid.is-commercial,
+  .original-admin-catalog .capability-commercial-cycle,
+  .original-admin-catalog .capability-purity-row,
+  .original-admin-catalog .capability-choice-row { grid-template-columns: minmax(0, 1fr); }
+  .original-admin-catalog .capability-field-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .original-admin-catalog .capability-choice-label { padding-top: 0; }
+  .original-admin-catalog .capability-form-section { padding: 22px 16px; }
+  .original-admin-catalog .capability-save-footer { align-items: stretch; flex-direction: column; }
+  .original-admin-catalog .capability-save-footer > div { display: grid; grid-template-columns: 1fr 1fr; }
+}
+@container (max-width: 479px) {
+  .original-admin-catalog .capability-field-grid.is-four,
+  .original-admin-catalog .capability-colour-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1023px) {
+  .original-admin-catalog button,
+  .original-admin-catalog select,
+  .original-admin-catalog input:not([type="checkbox"]):not([type="radio"]):not(.sr-only) { min-height: 44px; }
+  .original-admin-catalog input:not([type="checkbox"]):not([type="radio"]):not(.sr-only),
+  .original-admin-catalog select,
+  .original-admin-catalog textarea { font-size: 16px; }
+}

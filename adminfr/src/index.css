@@ -29,13 +29,75 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* One page scrollbar. Only navigation, dialogs and wide tables scroll locally. */
+.admin-shell { display: flex; flex-direction: column; width: 100%; }
+.admin-content { display: flex; flex: 1 1 0%; flex-direction: column; min-width: 0; }
+.admin-mobile-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem 1rem; background: rgb(var(--color-secondary)); color: white; }
+.admin-nav-control { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 44px; min-height: 44px; border-radius: .75rem; }
+.admin-nav-control:hover { background: #ffffff18; }
+.admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; display: flex; flex-direction: column; width: min(288px, calc(100vw - 32px)); height: 100dvh; background: rgb(var(--color-secondary)); color: white; visibility: hidden; transform: translateX(-100%); transition: transform .18s ease; }
+.admin-sidebar.is-open { visibility: visible; transform: translateX(0); }
+.admin-sidebar-heading { display: flex; align-items: start; justify-content: space-between; gap: .5rem; padding: 1rem; }
+.admin-sidebar-links { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .25rem .75rem; }
+.admin-sidebar-links a, .admin-sidebar-footer button { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 44px; margin-bottom: .25rem; border-radius: .75rem; padding: .65rem .75rem; font-size: .875rem; text-align: left; color: #ffffffb8; }
+.admin-sidebar-links a svg, .admin-sidebar-footer svg { flex: none; }
+.admin-sidebar-links a:hover { background: #ffffff12; color: white; }
+.admin-sidebar-links a[aria-current="page"] { background: #ffffff26; color: white; font-weight: 600; }
+.admin-sidebar-footer { flex: none; border-top: 1px solid #ffffff1a; padding: .75rem; padding-bottom: max(.75rem, env(safe-area-inset-bottom)); }
+.admin-sidebar-footer button { color: #fecaca; margin: 0; }
+.admin-sidebar-footer button:hover { background: #ef444433; }
+.admin-sidebar :focus-visible, .admin-mobile-header :focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.admin-collapse-nav { display: none; }
+.admin-nav-backdrop { position: fixed; inset: 0; z-index: 40; background: #0f172a99; touch-action: none; }
+.admin-page { overflow-wrap: anywhere; }
+.admin-page :where(.grid > *, fieldset, section, article, form, label, dl > div) { min-width: 0; }
+.admin-page :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { min-width: 0; max-width: 100%; }
+.admin-page .overflow-x-auto { min-width: 0; max-width: 100%; overscroll-behavior-x: contain; }
+.admin-page [role="region"][aria-label*="scroll horizontally"]:focus-visible { outline: 2px solid rgb(var(--color-primary)); outline-offset: 2px; }
+.admin-page .overflow-x-auto[aria-label*="scroll horizontally"] { border-color: rgb(var(--color-border-strong)); }
+.admin-page .overflow-x-auto[aria-label*="scroll horizontally"]::before { content: "Scroll horizontally to see all columns and actions →"; display: block; padding: .5rem .75rem; font-size: .75rem; color: rgb(var(--color-muted)); }
+.admin-dialog { overflow-wrap: anywhere; overscroll-behavior: contain; }
+.admin-dialog :where(fieldset, label, .grid > *, .flex > *) { min-width: 0; }
+.admin-dialog :where(input, select, textarea) { max-width: 100%; }
+.admin-page :where(h1, h2, h3, p, dd) { overflow-wrap: anywhere; }
+.admin-page :where(button, a) { overflow-wrap: anywhere; }
+.admin-page :where(header, [role="tablist"]) { min-width: 0; }
+.admin-table-scroll { max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
+.admin-table-scroll table { min-width: 640px; width: 100%; }
+.admin-table-scroll td { max-width: 26rem; overflow-wrap: anywhere; }
+.admin-table-cards { display: grid; gap: .75rem; }
+.admin-table-cards dl { display: grid; gap: 1rem; padding: 1rem; }
+.admin-table-cards dt { margin-bottom: .25rem; font-size: .75rem; color: rgb(var(--color-muted)); }
+.admin-table-cards dd { min-width: 0; font-size: .875rem; overflow-wrap: anywhere; }
+.admin-table-cards :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; text-align: left; }
+.admin-dialog :is(button, select) { min-height: 44px; }
+@media (min-width: 640px) { .admin-table-cards { display: none; } }
+@media (max-width: 639px) {
+  .admin-table-scroll { display: none; }
+  .admin-page .card { border-radius: 1rem; }
+  .admin-page .input { font-size: 16px; } /* Avoid iOS focus zoom. */
+}
+@media (min-width: 1024px) {
+  .admin-shell { flex-direction: row; align-items: stretch; }
+  .admin-mobile-header, .admin-nav-backdrop, .admin-close-nav { display: none; }
+  .admin-sidebar { position: sticky; top: 0; width: 288px; flex: 0 0 288px; visibility: visible; transform: none; }
+  .admin-sidebar-heading { flex-wrap: wrap; padding: 1.25rem; }
+  .admin-collapse-nav { display: inline-flex; }
+  .admin-sidebar.is-compact { width: 80px; flex-basis: 80px; }
+  .admin-sidebar.is-compact .admin-sidebar-heading { padding: 1rem; }
+  .admin-sidebar.is-compact .admin-sidebar-identity { display: none; }
+  .admin-sidebar.is-compact .admin-nav-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
+  .admin-sidebar.is-compact :is(.admin-sidebar-links a, .admin-sidebar-footer button) { justify-content: center; padding: .65rem; }
+}
+@media (prefers-reduced-motion: reduce) { .admin-sidebar { transition: none; } }
+
 @layer components {
   .card {
     @apply rounded-2xl border border-border bg-surface shadow-sm;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition duration-150;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-150;
   }
 
   .btn-primary {
@@ -63,7 +125,7 @@ body {
   }
 
   .input {
-    @apply w-full rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-muted/80 transition duration-150 hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-muted;
+    @apply w-full min-w-0 min-h-11 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted/80 transition duration-150 hover:border-border-strong focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-muted;
   }
 }
 

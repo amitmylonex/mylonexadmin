@@ -1,0 +1,105 @@
+{
+  "task": "Admin portal responsiveness",
+  "date": "2026-12-09",
+  "workspace": "D:\\Amit Stuff\\Office\\MyloNex\\MylonexAdmin\\adminfr",
+  "deployment": "Local implementation only; not deployed",
+  "rootCauses": [
+    "Persistent sidebar and abbreviation-only compact navigation consumed narrow-screen space.",
+    "Flex/grid intrinsic minimum widths, fixed filter minimums and non-wrapping action groups squeezed or clipped content.",
+    "Viewport-based catalog form columns ignored the space consumed by the desktop sidebar and adjacent panels.",
+    "Unbounded table content and inconsistent custom modal sizing introduced horizontal or nested scrolling."
+  ],
+  "implementation": [
+    "Desktop full sidebar with optional icon mode; mobile/tablet modal navigation drawer below 1024px.",
+    "Drawer full labels, active-page indication, focus trap/restore, Escape/backdrop/navigation dismissal, inert background and scroll lock.",
+    "Flexible page containers, wrapping text/actions, stacked filters/cards, mobile table cards and explicitly labeled contained table scrollers.",
+    "Shared native dialogs with bounded viewport sizing and reachable actions; catalog panels use container queries.",
+    "No backend, route, permission, API or dependency changes."
+  ],
+  "changedFiles": [
+    "src/app/App.tsx",
+    "src/components/CreateSupplierForm.tsx",
+    "src/components/layout/AdminLayout.tsx",
+    "src/components/layout/ConfirmSignOutModal.tsx",
+    "src/components/layout/MobileNavigationDrawer.tsx",
+    "src/components/layout/Sidebar.tsx",
+    "src/components/StatusUpdateModal.tsx",
+    "src/components/SupplierHistory.tsx",
+    "src/components/tables/AdminTable.tsx",
+    "src/components/ui/Dialog.tsx",
+    "src/features/buyers/pages/BuyersPage.tsx",
+    "src/features/catalog/catalog-parity.css",
+    "src/features/catalog/CatalogWorkspace.tsx",
+    "src/features/catalog/excel-import/ExcelImportMappingTable.tsx",
+    "src/features/catalog/excel-import/ExcelImportMappingWorkspace.tsx",
+    "src/features/catalog/excel-import/ExcelImportResultsModal.tsx",
+    "src/features/catalog/pages/CatalogControlPage.tsx",
+    "src/features/rfqs/components/RfqMatchApprovals.tsx",
+    "src/features/rfqs/components/TrackingFilters.tsx",
+    "src/features/rfqs/pages/PendingRfqApprovalsPage.tsx",
+    "src/features/suppliers/pages/SupplierDetailPage.tsx",
+    "src/features/suppliers/pages/SuppliersPage.tsx",
+    "src/index.css",
+    "test/browser/navigation-cache.spec.ts",
+    "test/browser/responsive.spec.ts",
+    "test/browser/rfq-supplier-picker.spec.ts"
+  ],
+  "checks": {
+    "typecheck": "PASS: npm run typecheck",
+    "lint": "PASS: npm run lint (project script runs tsc --noEmit)",
+    "build": "PASS: npm run build",
+    "responsiveBrowser": "PASS: 10 Playwright Chromium tests, including 15 Admin routes at each of six widths",
+    "completeBrowserSuite": "PASS: 85 Playwright Chromium tests in one clean final run (3.1 minutes)",
+    "widths": [
+      320,
+      375,
+      390,
+      768,
+      1024,
+      1440
+    ],
+    "routes": [
+      "dashboard",
+      "suppliers",
+      "buyers",
+      "rfq-approvals",
+      "quote-approvals",
+      "rfqs",
+      "rfq-tracking",
+      "suppliers/catalog",
+      "samples",
+      "accepted-orders",
+      "suppliers/:id",
+      "suppliers/:id/catalog",
+      "buyers/:id",
+      "rfqs/:id",
+      "rfq-tracking/:id"
+    ],
+    "browserMethod": "Local Vite app in headless Chromium, seeded admin session and mocked API responses including long text. Touch test uses mobile/touch emulation.",
+    "interactions": [
+      "Drawer focus trap and focus restoration",
+      "Escape, backdrop, route navigation and touch taps",
+      "Compact desktop sidebar to mobile breakpoint recovery",
+      "Background scroll lock",
+      "Search, dates, status filters and keyboard table scrolling",
+      "Supplier creation and status dialogs",
+      "Quote review fields and actions",
+      "Sign out confirmation",
+      "Loading, empty and error states"
+    ],
+    "notCompleted": [
+      "Physical iOS/Android device testing",
+      "Safari and Firefox testing",
+      "Live production API/data validation",
+      "Production deployment"
+    ]
+  },
+  "screenshots": [
+    "docs/screenshots/responsive-viewport-1440.png",
+    "docs/screenshots/responsive-viewport-390.png",
+    "docs/screenshots/responsive-drawer-320.png",
+    "docs/screenshots/responsive-dialog-320.png",
+    "docs/screenshots/responsive-catalog-320.png",
+    "docs/screenshots/responsive-catalog-1024.png"
+  ]
+}

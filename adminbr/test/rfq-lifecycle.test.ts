@@ -70,7 +70,17 @@ test("manual matches always await Admin review, including active RFQs",async()=>
 });
 test("manual routing refuses suspended, closed and accepted RFQs, and concurrent duplicates",async()=>{
   for(const setup of ["suspended","closed","accepted"]){const db=memory(setup==="closed"?"closed":"approved");if(setup==="suspended")db.supplier.status="SUSPENDED";if(setup==="accepted")db.accepted=true;await assert.rejects(manualRoute(id,{supplierId:mill,note:"Extra"},"admin",db.client));assert.equal(db.created.length,0);}
-  const db=memory();const results=await Promise.allSettled([manualRoute(id,{supplierId:mill,note:"Extra"},"admin",db.client),manualRoute(id,{supplierId:mill,note:"Extra"},"admin",db.client)]);assert.equal(results.filter(r=>r.status==="fulfilled").length,1);
+  const db=memory();const results=await Promise.allSettled([manualRoute(id,{supplierId:mill,note:"Extra"},"admin",db.client),manualRoute(id,{supplierId:mill,note:"Extra"},"other-admin",db.client)]);assert.equal(results.filter(r=>r.status==="fulfilled").length,1);assert.equal(db.created.length,1);
+});
+
+test("manual matching recovers a lost response without changing or forwarding the saved decision",async()=>{
+  const db=memory();
+  const results=await Promise.all([manualRoute(id,{supplierId:mill,note:"Extra"},"admin",db.client),manualRoute(id,{supplierId:mill,note:"Extra"},"admin",db.client)]);
+  assert.equal(db.created.length,1);assert.equal(results[0].match.id,results[1].match.id);assert.equal(results[1].alreadyMatched,true);
+  assert.equal(db.created[0].status,"PENDING_ADMIN_REVIEW");assert.equal(db.created[0].whatsappStatus,undefined);
+  await assert.rejects(manualRoute(id,{supplierId:mill,note:"Different decision"},"admin",db.client),/already has a match/);
+  db.created[0].status="FORWARDED_TO_SUPPLIER";
+  await assert.rejects(manualRoute(id,{supplierId:mill,note:"Extra"},"admin",db.client),/already has a match/);
 });
 test("resend queues independently and preserves original message ID/read receipts",async()=>{
   const db=memory();const original=db.retained.whatsappReadAt;const result=await queueResend(matchId,{reason:"Supplier requested reminder"},"admin",db.client,now);

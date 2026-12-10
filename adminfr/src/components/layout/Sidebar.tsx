@@ -1,166 +1,82 @@
-import React, { useState, useEffect, useRef } from "react";
-import {navigationForRole} from "../../routes/admin-navigation";
-import {useAdminViewState} from "../../hooks/useAdminViewState";
+import { useEffect, useRef, useState } from "react";
+import { Menu, X, LayoutDashboard, Users, Contact, ClipboardCheck, BadgeCheck, Files, Activity, SwatchBook, FlaskConical, PackageCheck, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { navigationForRole } from "../../routes/admin-navigation";
+import { useAdminViewState } from "../../hooks/useAdminViewState";
 import { routePath } from "../../routes/useAdminRoute";
-import {MobileNavigationDrawer} from "./MobileNavigationDrawer";
+import { MobileNavigationDrawer } from "./MobileNavigationDrawer";
 import { Logo } from "./Logo";
 import { ConfirmSignOutModal } from "./ConfirmSignOutModal";
-import { Menu, X } from "lucide-react";
 
-interface SidebarProps {
-  currentView: string;
-  userEmail: string;
-  onNavigate: (view: string) => void;
-  onSignOut: () => Promise<void>;
-}
-
-export function Sidebar({
-  currentView,
-  userEmail,
-  onNavigate,
-  onSignOut,
-}: SidebarProps) {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+const icons = [LayoutDashboard, Users, Contact, ClipboardCheck, BadgeCheck, Files, Activity, SwatchBook, FlaskConical, PackageCheck];
+interface SidebarProps { currentView: string; userEmail: string; onNavigate: (view: string) => void; onSignOut: () => Promise<void> }
+export function Sidebar({ currentView, userEmail, onNavigate, onSignOut }: SidebarProps) {
+  const [open, setOpen] = useState(false);
+  const [desktop, setDesktop] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+  const [confirm, setConfirm] = useState(false);
+  const [collapsed, setCollapsed] = useAdminViewState("sidebar:collapsed", false);
   const drawerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1024px)");
-    const update = () => {
-      if (!media.matches && !isMobileMenuOpen) drawerRef.current?.setAttribute("inert", "");
-      else drawerRef.current?.removeAttribute("inert");
-    };
-    update(); media.addEventListener("change", update);
-    if (isMobileMenuOpen && !media.matches) drawerRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const resize = () => { setDesktop(media.matches); setOpen(false); };
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
+  useEffect(() => { setOpen(false); }, [currentView]);
+  useEffect(() => {
+    if (!desktop && !open) drawerRef.current?.setAttribute("inert", "");
+    else drawerRef.current?.removeAttribute("inert");
+    if (!open || desktop) return;
+    const bodyOverflow = document.body.style.overflow;
+    const background = document.getElementById("admin-content");
+    document.body.style.overflow = "hidden";
+    background?.setAttribute("inert", "");
+    const focusable = () => [...(drawerRef.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])') || [])]
+      .filter(node => node.getClientRects().length > 0);
+    // Wait until the drawer's visible style is committed before moving focus.
+    const focusFrame = requestAnimationFrame(() => focusable()[0]?.focus());
     const keyboard = (event: KeyboardEvent) => {
-      if (!isMobileMenuOpen || media.matches) return;
-      if (event.key === "Escape") { setIsMobileMenuOpen(false); toggleRef.current?.focus(); }
-      if (event.key === "Tab") {
-        const nodes = drawerRef.current?.querySelectorAll<HTMLElement>("a[href],button");
-        if (!nodes?.length) return;
-        const first = nodes[0], last = nodes[nodes.length - 1];
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-      }
+      if (event.key === "Escape") { event.preventDefault(); setOpen(false); }
+      if (event.key !== "Tab") return;
+      const nodes = focusable(), first = nodes[0], last = nodes[nodes.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !drawerRef.current?.contains(document.activeElement))) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     };
-    window.addEventListener("keydown", keyboard);
-    return () => { media.removeEventListener("change", update); window.removeEventListener("keydown", keyboard); };
-  }, [isMobileMenuOpen]);
-
-  const navItems = navigationForRole("ADMIN");
-  const [collapsed,setCollapsed] = useAdminViewState("sidebar:collapsed",false);
-
-  return (
-    <>
-      {/* Mobile Top Navbar (Visible only on < lg screens) */}
-      <div className="lg:hidden flex items-center justify-between p-4 bg-secondary text-white border-b border-white/10 sticky top-0 z-30 shadow-md">
-        <Logo compact />
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-mono text-white/60 truncate max-w-[140px] sm:max-w-[200px]">
-            {userEmail}
-          </span>
-          <button
-            type="button"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="p-2 rounded-xl hover:bg-white/10 transition text-white"
-            aria-label="Toggle navigation menu"
-            aria-expanded={isMobileMenuOpen}
-            aria-controls="admin-sidebar"
-            ref={toggleRef}
-          >
-            {isMobileMenuOpen ? (
-              <X className="w-5 h-5" />
-            ) : (
-              <Menu className="w-5 h-5" />
-            )}
-          </button>
+    document.addEventListener("keydown", keyboard);
+    return () => {
+      document.body.style.overflow = bodyOverflow;
+      cancelAnimationFrame(focusFrame);
+      background?.removeAttribute("inert");
+      document.removeEventListener("keydown", keyboard);
+      if (toggleRef.current?.getClientRects().length) toggleRef.current.focus();
+    };
+  }, [open, desktop]);
+  return <>
+    <header className="admin-mobile-header">
+      <div className="flex min-w-0 items-center gap-2"><Logo compact /><span className="text-sm font-semibold">Admin Console</span></div>
+      <button ref={toggleRef} type="button" className="admin-nav-control" aria-label="Toggle navigation menu" aria-controls="admin-sidebar" aria-expanded={open} onClick={() => setOpen(value => !value)}><Menu size={22} /></button>
+    </header>
+    <MobileNavigationDrawer open={open && !desktop} onClose={() => setOpen(false)}>
+      <aside ref={drawerRef} id="admin-sidebar" className={`admin-sidebar${collapsed ? " is-compact" : ""}${open ? " is-open" : ""}`}
+        role={!desktop && open ? "dialog" : undefined} aria-modal={!desktop && open ? true : undefined} aria-label="Admin navigation">
+        <div className="admin-sidebar-heading">
+          <div className="admin-sidebar-identity min-w-0"><p className="label text-white/60">MyloNex</p><h2 className="text-xl font-semibold">Admin Console</h2><p className="mt-1 text-sm text-white/60 break-all">{userEmail}</p></div>
+          <button type="button" className="admin-nav-control admin-close-nav" aria-label="Close navigation" onClick={() => setOpen(false)}><X size={22} /></button>
+          <button type="button" className="admin-nav-control admin-collapse-nav" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} onClick={() => setCollapsed(value => !value)}>{collapsed ? <PanelLeftOpen size={22} /> : <PanelLeftClose size={22} />}</button>
         </div>
-      </div>
-
-      <MobileNavigationDrawer open={isMobileMenuOpen} onClose={()=>setIsMobileMenuOpen(false)}>
-      {/* Main Sidebar (Drawer on mobile, Sticky sidebar on desktop) */}
-      <aside
-        id="admin-sidebar"
-        ref={drawerRef}
-        aria-label="Admin navigation"
-        className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-72 ${collapsed ? "lg:w-20" : "lg:w-72"} bg-secondary text-white border-r border-white/10 flex flex-col shrink-0 transition-transform duration-200 ease-in-out ${
-          isMobileMenuOpen
-            ? "translate-x-0 shadow-2xl"
-            : "-translate-x-full lg:translate-x-0"
-        }`}
-      >
-        <div className="p-4 lg:p-6 flex items-center justify-between">
-          <div className={collapsed ? "lg:hidden" : ""}>
-            <p className="label text-white/60">MyloNex</p>
-            <h2 className="text-xl font-semibold">Admin Console</h2>
-            <p className="mt-1 text-sm text-white/60">{userEmail}</p>
-          </div>
-          <button
-            type="button"
-            className="lg:hidden p-2"
-            aria-label="Close navigation"
-            onClick={() => setIsMobileMenuOpen(false)}
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <button className="hidden lg:flex mx-4 mb-3 rounded-lg p-2 text-xs hover:bg-white/10" aria-label={collapsed?"Expand sidebar":"Collapse sidebar"} aria-expanded={!collapsed} onClick={()=>setCollapsed(value=>!value)}>{collapsed?"→":"← Collapse"}</button>
-        {/* Navigation Items */}
-        <nav className="space-y-2 px-4 pb-6 flex-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const active = currentView === item.id;
-
-            return (
-              <a
-                title={collapsed?item.label:undefined}
-                key={item.id}
-                href={routePath({ view: item.id })}
-                aria-current={active ? "page" : undefined}
-                onClick={(event) => {
-                  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                  event.preventDefault();
-                  onNavigate(item.id);
-                  setIsMobileMenuOpen(false);
-                }}
-                className={`w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs sm:text-sm font-medium transition text-left ${
-                  active
-                    ? "bg-white/20 text-white shadow-sm font-semibold"
-                    : "text-white/70 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <span className={collapsed ? "lg:sr-only" : ""}>{item.label}</span>{collapsed && <span aria-hidden="true" className="hidden lg:inline font-bold" title={item.label}>{item.label.split(" ").map(word=>word[0]).join("").slice(0,3)}</span>}
-                <span
-                  className={`text-xs ${active ? "text-white font-bold" : "text-white/40"}`}
-                >
-                  →
-                </span>
-              </a>
-            );
+        <nav className="admin-sidebar-links" aria-label="Primary">
+          {navigationForRole("ADMIN").map((item, index) => {
+            const Icon = icons[index];
+            return <a key={item.id} href={routePath({ view: item.id })} title={collapsed && desktop ? item.label : undefined}
+              aria-label={item.label} aria-current={currentView === item.id ? "page" : undefined}
+              onClick={event => { if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; event.preventDefault(); onNavigate(item.id); setOpen(false); }}>
+              <Icon size={20} aria-hidden="true" /><span className="admin-nav-label">{item.label}</span>
+            </a>;
           })}
-
-          {/* Sign Out Button */}
-          <button
-            type="button"
-            onClick={() => {
-              setIsMobileMenuOpen(false);
-              setShowSignOutConfirm(true);
-            }}
-            className="w-full mt-4 flex items-center justify-between rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-red-200 hover:bg-red-500/20 transition text-left"
-          >
-            <span>Sign out</span>
-            <span className="text-xs text-red-200/70">→</span>
-          </button>
         </nav>
+        <div className="admin-sidebar-footer"><button type="button" title={collapsed && desktop ? "Sign out" : undefined} aria-label="Sign out" onClick={() => { setOpen(false); setConfirm(true); }}><LogOut size={20} aria-hidden="true" /><span className="admin-nav-label">Sign out</span></button></div>
       </aside>
-      </MobileNavigationDrawer>
-
-      {/* Confirm Sign Out Popup */}
-      <ConfirmSignOutModal
-        isOpen={showSignOutConfirm}
-        onClose={() => setShowSignOutConfirm(false)}
-        onConfirm={onSignOut}
-      />
-    </>
-  );
+    </MobileNavigationDrawer>
+    <ConfirmSignOutModal isOpen={confirm} onClose={() => setConfirm(false)} onConfirm={onSignOut} />
+  </>;
 }

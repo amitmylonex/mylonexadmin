@@ -1,5 +1,6 @@
 "use client";
 
+import { Dialog } from "../../../components/ui/Dialog";
 import { type ExcelImportBatchResult } from "../excel/types";
 
 interface ExcelImportResultsModalProps {
@@ -17,7 +18,7 @@ export default function ExcelImportResultsModal({
     const isFullSuccess = result.importedCount > 0 && result.failedCount === 0;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+        <Dialog open={!!result} title="Excel import results" onClose={onClose}>
             <div className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95 duration-150">
                 {/* Header */}
                 <div className="flex items-start gap-3.5">
@@ -101,7 +102,7 @@ export default function ExcelImportResultsModal({
                     </button>
                 </div>
             </div>
-        </div>
+        </Dialog>
     );
 }
 

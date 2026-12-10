@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { LoadingSkeleton } from "../LoadingSkeleton";
 import { EmptyState } from "../EmptyState";
 export type Column<T> = { label: string; render: (row: T) => React.ReactNode };
@@ -12,9 +12,9 @@ export function PageHeading({
   children?: React.ReactNode;
 }) {
   return (
-    <header>
+    <header className="min-w-0 space-y-2">
       <p className="label">Admin Console</p>
-      <h1 className="text-2xl font-semibold text-ink">{title}</h1>
+      <h1 className="text-xl sm:text-2xl font-semibold text-ink break-words">{title}</h1>
       {description && <p className="mt-2 text-sm text-muted">{description}</p>}
       {children}
     </header>
@@ -28,8 +28,8 @@ export function QueryToolbar({
   statuses?: Array<{ value: string; label: string }>;
 }) {
   return (
-    <div className="card p-4 flex flex-wrap gap-4 items-end">
-      <label className="text-xs flex-1 min-w-[200px]">
+    <div className="card p-4 grid grid-cols-1 sm:grid-cols-2 xl:flex xl:flex-wrap gap-4 items-end">
+      <label className="text-xs min-w-0 xl:flex-1">
         Search
         <input
           className="input mt-1"
@@ -110,8 +110,19 @@ export function AdminTable<T extends { id: string }>({
   empty?: string;
   compact?: boolean;
 }) {
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 639px)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 639px)');
+    const update = () => setMobile(media.matches);
+    update(); media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   return (
-    <div className="overflow-x-auto rounded-2xl border border-border bg-white">
+    <>
+    {mobile ? <div className="admin-table-cards">
+      {items.map(row => <article className="card" key={row.id}><dl>{columns.map((column, index) => <div key={index}><dt>{column.label}</dt><dd>{column.render(row)}</dd></div>)}</dl></article>)}
+      {!items.length && <EmptyState>{empty}</EmptyState>}
+    </div> : <div className="admin-table-scroll rounded-2xl border border-border bg-white" role="region" aria-label="Records table, scroll horizontally for more columns" tabIndex={0}>
       <table className={`min-w-full divide-y divide-border ${compact ? "text-xs" : "text-sm"}`}>
         <thead className="bg-slate-50 text-left text-muted">
           <tr>
@@ -137,19 +148,20 @@ export function AdminTable<T extends { id: string }>({
       {!items.length && (
         <EmptyState>{empty}</EmptyState>
       )}
-    </div>
+    </div>}
+    </>
   );
 }
 export function Pagination({ list }: { list: any }) {
   return (
     <nav
       aria-label="List pagination"
-      className="flex justify-between items-center text-xs text-muted"
+      className="flex flex-col sm:flex-row gap-3 justify-between sm:items-center text-xs text-muted"
     >
       <span>
         {list.totalCount} records · Page {list.page} of {list.totalPages}
       </span>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           className="btn-outline text-xs"
           disabled={list.page <= 1 || list.loading}
@@ -170,7 +182,7 @@ export function Pagination({ list }: { list: any }) {
 }
 export function Status({ value }: { value: string }) {
   return (
-    <span className="inline-block rounded-full border border-border bg-slate-50 px-2.5 py-1 text-xs whitespace-nowrap">
+    <span className="inline-block max-w-full rounded-full border border-border bg-slate-50 px-2.5 py-1 text-xs break-words">
       {value?.replace(/_/g, " ") || "—"}
     </span>
   );

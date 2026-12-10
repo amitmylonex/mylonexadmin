@@ -1,4 +1,5 @@
 import {Dialog} from "../../../components/ui/Dialog";
+import { SupplierCredentials } from "../SupplierCredentials";
 import { FolderKanban } from "lucide-react";
 
 import type { EditTarget } from "../../catalog/CatalogEditor";
@@ -10,6 +11,7 @@ import { apiRequest } from "../../../lib/api";
 import { SupplierStatusBadge } from "../../../components/Badge";
 import { StatusUpdateModal } from "../../../components/StatusUpdateModal";
 import { SupplierWhatsAppConsentCard } from "../../../components/SupplierWhatsAppConsentCard";
+import { SupplierHistory } from "../../../components/SupplierHistory";
 import { maskSupplierPhone } from "../supplier-phone";
 import {
   ArrowLeft,
@@ -192,7 +194,7 @@ export function SupplierDetailPage({
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to suppliers
           </button>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold text-ink tracking-tight">
               {supplier.companyName}
             </h1>
@@ -241,7 +243,7 @@ export function SupplierDetailPage({
             </button>
           )}
 
-          <button onClick={() => setIsModalOpen(true)} className="btn-outline text-xs">
+          <button disabled={supplier.status === "DELETED"} onClick={() => setIsModalOpen(true)} className="btn-outline text-xs">
             <ShieldCheck className="w-4 h-4 mr-1.5" />
             Change Status
           </button>
@@ -253,6 +255,8 @@ export function SupplierDetailPage({
       {/* Tab 1: Profile Overview */}
       {activeTab === "overview" && (
         <div className="space-y-6">
+          {supplier.status === "DELETED" && <p className="card p-4 text-rose-800">Account deleted. Business records are retained. Check account history below for login disablement status.</p>}
+          <SupplierHistory supplierId={supplierId} />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Business Profile */}
             <div className="card p-6 space-y-4">
@@ -331,13 +335,14 @@ export function SupplierDetailPage({
                     {supplier.user.email}
                   </p>
                 </div>
+                <SupplierCredentials key={supplier.id} supplierId={supplier.id} disabled={supplier.status === "DELETED"} />
                 <div>
                   <span className="text-muted font-medium">Phone</span>
                   <p className="font-semibold text-ink mt-0.5">
                     {maskSupplierPhone(supplier.phone, supplier.phoneCountryCode)}
                   </p>
                 </div>
-                <div className="pt-2 border-t border-border flex items-center justify-between text-muted">
+                <div className="pt-2 border-t border-border flex flex-wrap gap-3 items-center justify-between text-muted">
                   <span>Account Created</span>
                   <span>{new Date(supplier.createdAt).toLocaleString()}</span>
                 </div>
@@ -346,7 +351,7 @@ export function SupplierDetailPage({
 
             {/* Platform Activity */}
             <div className="card p-6 space-y-4 md:col-span-2">
-              <div className="flex items-center justify-between pb-3 border-b border-border">
+              <div className="flex flex-wrap gap-3 items-center justify-between pb-3 border-b border-border">
                 <div className="flex items-center gap-2">
                   <Layers className="w-4 h-4 text-accent" />
                   <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-muted">
@@ -426,7 +431,7 @@ export function SupplierDetailPage({
             <>
               {/* Fabric Collections Section */}
               <section className="card p-6 space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-3 items-center justify-between">
                   <div>
                     <h2 className="text-lg font-bold text-slate-900">Collections</h2>
                     
@@ -490,7 +495,7 @@ export function SupplierDetailPage({
 
               {/* Fabric Listings Section */}
               <section className="card p-6 space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-3 items-center justify-between">
                   <div>
                     <h2 className="text-lg font-bold text-slate-900">Fabric Listings</h2>
                     
@@ -525,7 +530,7 @@ export function SupplierDetailPage({
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                           <span
                             className={`badge text-[10px] ${
                               item.isActive
@@ -569,7 +574,7 @@ export function SupplierDetailPage({
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                           <span
                             className={`badge text-[10px] ${
                               item.isActive
@@ -604,7 +609,7 @@ export function SupplierDetailPage({
 
               {/* Mill Capabilities Section */}
               <section className="card p-6 space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-3 items-center justify-between">
                   <div>
                     <h2 className="text-lg font-bold text-slate-900">Capabilities</h2>
                     
@@ -632,7 +637,7 @@ export function SupplierDetailPage({
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                           <span
                             className={`badge text-[10px] ${
                               cap.isActive

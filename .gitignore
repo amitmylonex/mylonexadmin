@@ -9,8 +9,6 @@ dist/
 */.next/
 
 # Environment files
-.env.*
-!.env.example
 .env
 */.env
 .env*.local

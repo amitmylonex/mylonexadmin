@@ -14,7 +14,6 @@ import { parseRuntime } from "./config/runtime.js";
 import { MemoryCache } from "./shared/cache/ttl-cache.js";
 import { apiError } from "./common/errors/api-error.js";
 import { createAdminAuthenticator, type AdminSessionResolver } from "./modules/auth/verify-admin.js";
-import { config } from "./config.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes.js";
 import { supplierRoutes } from "./modules/suppliers/supplier.routes.js";

@@ -234,7 +234,10 @@ test("original catalog authoring layout stays within desktop and mobile viewport
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "docs/screenshots/catalog-original-authoring-mobile.png", fullPage: true });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const overflow = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => {
+    const box = el.getBoundingClientRect(); return box.width > 0 && box.right > innerWidth + 1;
+  }).slice(0, 12).map(el => ({ tag: el.tagName, className: el.className, width: el.getBoundingClientRect().width })));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), JSON.stringify(overflow)).toBe(true);
 });
 
  test("catalog import header precedes the remaining authoring forms", async ({ page }) => {

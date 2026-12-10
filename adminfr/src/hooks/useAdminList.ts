@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { queryClient } from "../services/query-client";
 import { useAdminViewState } from "./useAdminViewState";
 import { apiRequest } from "../lib/api";
 import { useDebouncedValue } from "./useDebouncedValue";
@@ -20,8 +21,18 @@ export function useAdminList<T = any>(
   if (path.includes("rfq-tracking")) params.set("q", term);
   if (status) params.set("status", status);
   const url = path + "?" + params;
-  const result = useQuery({ queryKey: ["admin", url], queryFn: () => apiRequest<any>(url), enabled: settings.enabled !== false });
+  const result = useQuery({ queryKey: ["admin", url], queryFn: ({ signal }) => apiRequest<any>(url, { signal }), enabled: settings.enabled !== false });
   const data = result.data;
+  const restoredScroll = useRef(false);
+  useEffect(() => {
+    if (!data || restoredScroll.current) return;
+    const saved = queryClient.getQueryData<number>(["admin-scroll", window.location.pathname]);
+    const frame = requestAnimationFrame(() => {
+      if (saved !== undefined) window.scrollTo({ top: saved, behavior: "instant" });
+      restoredScroll.current = true;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [data]);
   const totalPages = Math.max(1, Number(data?.totalPages) || 1);
   useEffect(() => { if (data && page > totalPages) setPage(totalPages); }, [data, page, totalPages]);
   const items: T[] = data?.[itemKey] || EMPTY_ITEMS;

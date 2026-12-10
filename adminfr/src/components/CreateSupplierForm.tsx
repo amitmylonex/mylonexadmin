@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { apiRequest } from "../lib/api";
 import { supplierAccountSchema } from "../features/suppliers/supplier-validation";
+import indiaLocations from "../data/india-locations.json";
 import { UserPlus, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 
 interface CreateSupplierFormProps {
@@ -16,11 +17,13 @@ export function CreateSupplierForm({ onSupplierCreated }: CreateSupplierFormProp
     fullName: "",
     companyName: "",
     email: "",
+    password: "",
     phone: "",
     gstNumber: "",
     supplierType: "manufacturer",
     city: "",
     locationState: "",
+    whatsappConsent: true,
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -49,11 +52,13 @@ export function CreateSupplierForm({ onSupplierCreated }: CreateSupplierFormProp
         fullName: "",
         companyName: "",
         email: "",
+        password: "",
         phone: "",
         gstNumber: "",
         supplierType: "manufacturer",
-    city: "",
-    locationState: "",
+        city: "",
+        locationState: "",
+        whatsappConsent: true,
       });
 
       onSupplierCreated();
@@ -165,7 +170,29 @@ export function CreateSupplierForm({ onSupplierCreated }: CreateSupplierFormProp
                 <option value="buying_house">Buying House</option>
               </select>
             </div>
-            {([['city', 'City'], ['locationState', 'State']] as const).map(([key, label]) => <label key={key} className="text-xs font-semibold">{label} (optional)<input className="input mt-1 w-full" maxLength={200} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} /></label>)}
+            <label htmlFor="supplier-state" className="text-xs font-semibold">State (optional)
+              <select id="supplier-state" aria-label="State (optional)" className="input mt-1 w-full" value={form.locationState}
+                onChange={e => setForm({ ...form, locationState: e.target.value, city: "" })}>
+                <option value="">Select state</option>
+                {Object.keys(indiaLocations).map(state => <option key={state} value={state}>{state}</option>)}
+              </select>
+            </label>
+            <label htmlFor="supplier-city" className="text-xs font-semibold">City (optional)
+              <select id="supplier-city" aria-label="City (optional)" className="input mt-1 w-full" value={form.city} disabled={!form.locationState}
+                onChange={e => setForm({ ...form, city: e.target.value })}>
+                <option value="">{form.locationState ? "Select city" : "Select a state first"}</option>
+                {(indiaLocations[form.locationState as keyof typeof indiaLocations] ?? []).map(city => <option key={city} value={city}>{city}</option>)}
+              </select>
+            </label>
+            <div>
+              <label htmlFor="supplier-password" className="label block mb-1 text-xs">Initial Password *</label>
+              <input id="supplier-password" type="password" required minLength={8} maxLength={128}
+                autoComplete="new-password" value={form.password}
+                onChange={e => setForm({ ...form, password: e.target.value })}
+                aria-describedby="supplier-password-help" placeholder="At least 8 characters"
+                className="input text-xs w-full" />
+              <p id="supplier-password-help" className="mt-1 text-xs text-muted">Share this password securely with the supplier. They can choose a new one using password reset.</p>
+            </div>
           </fieldset>
 
           {feedback && (
@@ -186,6 +213,11 @@ export function CreateSupplierForm({ onSupplierCreated }: CreateSupplierFormProp
             </div>
           )}
 
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" aria-label="Enable WhatsApp RFQ notifications" checked={form.whatsappConsent} disabled={loading}
+              onChange={event => setForm({ ...form, whatsappConsent: event.target.checked })} />
+            <span>Enable WhatsApp RFQ notifications. I confirm the supplier agrees to receive RFQs and quote invitations at the phone number above.</span>
+          </label>
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"

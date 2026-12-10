@@ -39,6 +39,21 @@ test("confirmed random-password identity and atomic pending profile precede pass
   const other = harness(); await createSupplierAccount(input, other.client, other.provider);
   assert.notEqual(h.created().password, other.created().password);
 });
+test("admin password reaches auth without entering profile storage, response or setup email", async () => {
+  const h = harness(); const password = " Initial-secret-123 ";
+  const result = await createSupplierAccount({ ...input, password }, h.client, h.provider);
+  assert.equal(h.created().password, password);
+  assert.equal(result.passwordProvided, true);
+  assert.equal(JSON.stringify(h.written()).includes(password), false);
+  assert.equal(JSON.stringify(result).includes(password), false);
+  assert.deepEqual(h.mail, []);
+  for (const invalid of ["", "short", "a".repeat(129)]) {
+    const rejected = harness();
+    await assert.rejects(createSupplierAccount({ ...input, password: invalid }, rejected.client, rejected.provider));
+    assert.equal(rejected.created(), undefined);
+  }
+});
+
 test("profile failure removes only newly provisioned auth identity and sends no email", async () => {
   const h = harness(); h.failProfile();
   await assert.rejects(createSupplierAccount(input, h.client, h.provider), /authentication account was removed/);
@@ -96,7 +111,9 @@ test("consent rejects missing/false confirmation and invalid phones, and revocat
   assert.equal(maskSupplierPhone("919876548099", "91"), "+91 ******8099");
 });
 test("client validates core provisioning fields without mandatory location or legacy supplier types", () => {
-  assert.equal(supplierAccountSchema.safeParse({ ...input, city: "", locationState: "" }).success, true);
+  assert.equal(supplierAccountSchema.safeParse({ ...input, password: "Supplier-pass-123", city: "", locationState: "" }).success, true);
+  assert.equal(supplierAccountSchema.safeParse(input).success, false);
+  assert.equal(supplierAccountSchema.safeParse({ ...input, password: "short" }).success, false);
   for (const change of [{ supplierType: "mill" }, { email: "broken" }, { gstNumber: "bad" }]) assert.equal(supplierAccountSchema.safeParse({ ...input, ...change }).success, false);
 });
 test("PATCH governance endpoint rejects unauthenticated access before any state changes", async () => {

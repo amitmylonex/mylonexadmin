@@ -1,5 +1,6 @@
 import {adminNavigation} from "./admin-navigation";
 import { useEffect, useState } from "react";
+import { queryClient } from "../services/query-client";
 export type AdminRoute = {
   view: string;
   supplierId?: string;
@@ -51,6 +52,7 @@ export function useAdminRoute() {
     (next: AdminRoute) => {
       const destination = routePath(next);
       if (window.location.pathname === destination) return;
+      queryClient.setQueryData(["admin-scroll", window.location.pathname], window.scrollY);
       window.history.pushState(null, "", destination);
       setRoute(next);
       window.scrollTo({ top: 0 });

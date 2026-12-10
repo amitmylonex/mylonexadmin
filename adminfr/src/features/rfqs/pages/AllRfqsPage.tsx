@@ -1,4 +1,4 @@
-import React, {useState} from "react";
+import React from "react";
 import { useAdminViewState } from "../../../hooks/useAdminViewState";
 import { useAdminList } from "../../../hooks/useAdminList";
 import {
@@ -18,7 +18,14 @@ export function AllRfqsPage({
   onTrackRfq?: (id:string)=>void;
 }) {
   const [filters,setFilters]=useAdminViewState("rfqs:filters",{from:"",to:"",quantityMin:"",quantityMax:""});
-  const list = useAdminList("/api/v1/admin/rfqs", "rfqs",filters);
+  const errors: Record<string, string> = {};
+  if (filters.from && filters.to && filters.from > filters.to) errors.to = "End date must follow start date.";
+  for (const key of ["quantityMin", "quantityMax"] as const) {
+    const value = Number(filters[key]);
+    if (filters[key] && (!Number.isInteger(value) || value < 0 || value > 2147483647)) errors[key] = "Enter a whole quantity between 0 and 2,147,483,647.";
+  }
+  if (!errors.quantityMax && filters.quantityMin && filters.quantityMax && Number(filters.quantityMin) > Number(filters.quantityMax)) errors.quantityMax = "Maximum quantity must be at least minimum quantity.";
+  const list = useAdminList("/api/v1/admin/rfqs", "rfqs",filters,{enabled:Object.keys(errors).length === 0});
   const change=(key:string,value:string)=>{setFilters(previous=>({...previous,[key]:value}));list.setPage(1);};
   return (
     <div className="space-y-6">
@@ -32,7 +39,7 @@ export function AllRfqsPage({
 
       />
       <div className="flex flex-wrap gap-2" aria-label="RFQ status filters">{["all","pending","active","quoted","closed","cancelled","rejected"].map(state=><button key={state} className="btn-outline text-xs" aria-pressed={(list.status || "all")===state} onClick={()=>list.setStatus(state==="all"?"":state)}>{state}</button>)}</div>
-      <div className="card p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">{[{key:"from",label:"Submitted from (IST)",type:"date"},{key:"to",label:"Submitted through (IST)",type:"date"},{key:"quantityMin",label:"Minimum quantity (m)",type:"number"},{key:"quantityMax",label:"Maximum quantity (m)",type:"number"}].map(field=><label key={field.key} className="text-xs">{field.label}<input className="input mt-1" type={field.type} min={field.type==="number"?0:undefined} value={filters[field.key as keyof typeof filters]} onChange={e=>change(field.key,e.target.value)} /></label>)}</div>
+      <div className="card p-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">{[{key:"from",label:"Submitted from (IST)",type:"date"},{key:"to",label:"Submitted through (IST)",type:"date"},{key:"quantityMin",label:"Minimum quantity (m)",type:"number"},{key:"quantityMax",label:"Maximum quantity (m)",type:"number"}].map(field=><label key={field.key} className="text-xs">{field.label}<input className="input mt-1" type={field.type} min={field.type==="number"?0:undefined} aria-invalid={Boolean(errors[field.key])} aria-describedby={errors[field.key]?`rfq-filter-${field.key}`:undefined} value={filters[field.key as keyof typeof filters]} onChange={e=>change(field.key,e.target.value)} />{errors[field.key]&&<span id={`rfq-filter-${field.key}`} role="alert" className="block mt-1 text-red-700">{errors[field.key]}</span>}</label>)}</div>
       <ListFeedback list={list} />
       <AdminTable
         items={list.items}

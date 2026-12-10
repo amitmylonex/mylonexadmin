@@ -43,7 +43,7 @@ export function RfqMatchApprovals({ onSelectRfq, onReviewRfqs }: { onSelectRfq?:
       </div>
       <details className="text-xs text-muted"><summary className="cursor-pointer">Search and sort</summary><div className="mt-3"><QueryToolbar list={list} /></div></details>
       <ListFeedback list={list} />
-      <div className="overflow-x-auto rounded-lg border border-ink/10 bg-surface/90">
+      <div className="overflow-x-auto rounded-lg border border-ink/10 bg-surface/90" role="region" aria-label="Supplier matches, scroll horizontally for more columns" tabIndex={0}>
         <table className="min-w-full divide-y divide-ink/10 text-sm rfq-approval-table">
           <thead className="bg-ink/5 text-left text-ink/60"><tr>
             <th className="px-4 py-3"><input type="checkbox" aria-label="Select all RFQ matches" checked={!!list.items.length && selected.length === list.items.length} disabled={list.loading || !!list.error} onChange={e => setSelected(e.target.checked ? list.items.map(row => row.id) : [])} /></th>

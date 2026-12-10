@@ -15,7 +15,7 @@ export function BuyersPage({ onSelectBuyer }: { onSelectBuyer?: (id: string) => 
   return <div className="space-y-6">
     <PageHeading title="Buyers" description="Buyer accounts, business profiles and sourcing activity." />
     <section aria-label="Buyer directory filters" className="card p-4 flex flex-wrap items-end gap-4">
-      <label className="text-xs flex-1 min-w-[200px]">Search buyers<input className="input mt-1 w-full" type="search" maxLength={150} value={list.search} placeholder="Name, email, company or city" onChange={event => list.setSearch(event.target.value)} /></label>
+      <label className="text-xs flex-1 min-w-0 w-full sm:w-auto">Search buyers<input className="input mt-1 w-full" type="search" maxLength={150} value={list.search} placeholder="Name, email, company or city" onChange={event => list.setSearch(event.target.value)} /></label>
       <label className="text-xs">Sort<select className="input mt-1 block" value={list.sort} onChange={event => list.setSort(event.target.value)}>
         <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name-asc">Name A–Z</option><option value="name-desc">Name Z–A</option>
       </select></label>
@@ -37,7 +37,7 @@ export function BuyersPage({ onSelectBuyer }: { onSelectBuyer?: (id: string) => 
         { label: "Joined Date", render: buyer => date(buyer.createdAt) },
         { label: "Actions", render: buyer => <a className="text-primary whitespace-nowrap hover:underline" href={`/admin/buyers/${buyer.id}`} onClick={event => follow(event, buyer.id)}>View Profile</a> },
       ]} />}
-      <div className="flex flex-wrap gap-4 items-center"><label className="text-xs text-muted">Rows per page<select className="input ml-2" value={size} onChange={event => { setSize(event.target.value); list.setPage(1); }}>{[10, 25, 50].map(value => <option key={value}>{value}</option>)}</select></label><div className="flex-1 min-w-[250px]"><Pagination list={list} /></div></div>
+      <div className="flex flex-wrap gap-4 items-center"><label className="text-xs text-muted">Rows per page<select className="input ml-2" value={size} onChange={event => { setSize(event.target.value); list.setPage(1); }}>{[10, 25, 50].map(value => <option key={value}>{value}</option>)}</select></label><div className="flex-1 min-w-0 w-full sm:w-auto"><Pagination list={list} /></div></div>
     </>}
   </div>;
 }

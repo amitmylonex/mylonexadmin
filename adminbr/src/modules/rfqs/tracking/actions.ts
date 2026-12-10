@@ -32,7 +32,16 @@ export async function manualRoute(rawId: unknown, body: unknown, actor: string, 
     await tx.$queryRaw`SELECT id FROM "SupplierProfile" WHERE id=${input.supplierId} FOR SHARE`;
     const supplier = await tx.supplierProfile.findFirst({where:{id:input.supplierId,status:"APPROVED"}});
     if (!supplier) throw new PublicError(409,"Choose a currently approved supplier");
-    if (await tx.communicationRequestMatch.findFirst({where:{communicationRequestId:id,supplierId:supplier.id},select:{id:true}})) throw new PublicError(409,"This supplier already has a match for this RFQ");
+    const existing = await tx.communicationRequestMatch.findFirst({where:{communicationRequestId:id,supplierId:supplier.id},select:{id:true,status:true,sourceType:true,explanation:true,listingSnapshot:true}});
+    if (existing) {
+      const snapshot = existing.listingSnapshot as Record<string, unknown> | null;
+      // A lost HTTP response must not turn the same saved decision into a failure.
+      // Different actors/notes and already-reviewed matches still require refresh.
+      if (existing.status === "PENDING_ADMIN_REVIEW" && existing.sourceType === "manual" && existing.explanation === input.note && snapshot?.createdByAdmin === actor) {
+        return {ok:true,alreadyMatched:true,match:{id:existing.id,status:existing.status},notification:{state:"PENDING_REVIEW",message:"Manual match already saved for Admin review. Forward it before notifying the supplier."}};
+      }
+      throw new PublicError(409,"This supplier already has a match for this RFQ. Refresh to review the existing decision.");
+    }
     const match = await tx.communicationRequestMatch.create({data:{communicationRequestId:id,supplierId:supplier.id,sourceType:"manual",sourceId:`admin_manual_${randomUUID()}`,
       score:0,explanation:input.note,listingSnapshot:{sourceType:"manual",createdByAdmin:actor},routeMeta:{manual:true},status:"PENDING_ADMIN_REVIEW"}});
     return {ok:true,match:{id:match.id,status:match.status},notification:{state:"PENDING_REVIEW",message:"Manual match staged for Admin review. Forward it before notifying the supplier."}};

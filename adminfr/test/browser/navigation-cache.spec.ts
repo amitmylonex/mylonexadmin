@@ -17,6 +17,7 @@ async function setup(page: Page) {
     if (url.pathname.endsWith("/buyers") && holdBuyers) await holdBuyers;
     let body: object = {};
     if (url.pathname.endsWith("/auth/me")) body = { user: { id: "synthetic-admin", role: "ADMIN" } };
+    else if (url.pathname.endsWith("/credentials")) body = { users: [], resetLinkSupported: false };
     else if (url.pathname.endsWith("/buyers")) body = { buyers: [{ id: "buyer", fullName: "Cached Buyer", email: "buyer@example.invalid" }], totalCount: 1, totalPages: 1 };
     else if (url.pathname.endsWith(`/suppliers/${supplierId}`)) body = { supplier };
     else if (url.pathname.endsWith("/catalog")) body = { fabricCollections: [], catalogEntries: [], wovenProducts: [], capabilities: [], totalPages: 1 };
@@ -27,6 +28,28 @@ async function setup(page: Page) {
     hold: () => { holdBuyers = new Promise<void>(resolve => { release = resolve; }); }, release: () => { release(); holdBuyers = undefined; } };
 }
 const sidebar = (page: Page) => page.locator("#admin-sidebar");
+test("obsolete searches abort their browser request and cannot replace the latest results", async ({ page }) => {
+  await setup(page);
+  let started = false;
+  let aborted = 0;
+  page.on("requestfailed", request => { if (request.url().includes("search=obsolete")) aborted++; });
+  await page.route("http://127.0.0.1:4183/api/v1/admin/buyers?*", async route => {
+    const term = new URL(route.request().url()).searchParams.get("search");
+    if (term === "obsolete") { started = true; await new Promise(resolve => setTimeout(resolve, 2000)); }
+    await route.fulfill({ json: { success: true, buyers: [{ id: "buyer", fullName: term === "latest" ? "Latest Buyer" : "Cached Buyer", email: "buyer@example.invalid" }], totalCount: 1, totalPages: 1 } }).catch(() => {});
+  });
+  await page.goto("/admin/buyers");
+  await expect(page.getByRole("link", { name: "Cached Buyer", exact: true })).toBeVisible();
+  const search = page.getByRole("searchbox", { name: "Search buyers" });
+  await search.fill("obsolete");
+  await expect.poll(() => started).toBe(true);
+  await search.fill("latest");
+  await expect(page.getByRole("link", { name: "Latest Buyer", exact: true })).toBeVisible();
+  await expect.poll(() => aborted).toBe(1);
+  await expect(sidebar(page).getByRole("link", { name: /Dashboard/ })).toBeVisible();
+  await page.waitForTimeout(2100);
+  await expect(page.getByRole("link", { name: "Latest Buyer", exact: true })).toBeVisible();
+});
 async function navigate(page: Page, name: string) { await sidebar(page).getByRole("link", { name, exact: false }).click(); }
 
 test("fresh sidebar revisits preserve records and filters without document reloads or extra API hits", async ({ page }) => {

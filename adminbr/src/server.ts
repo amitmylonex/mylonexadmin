@@ -1,10 +1,21 @@
 import { buildApp } from "./app.js";
 import { config } from "./config.js";
 import { prisma } from "./database/client.js";
+import { syncSupplierLogin } from "./modules/suppliers/supplier-history.service.js";
 import { startRfqDeliveryWorker } from "./modules/rfqs/notifications/runtime.js";
 
 const app = buildApp();
 app.addHook("onReady", async () => { startRfqDeliveryWorker(app); });
+let syncingLogins = false;
+const syncLogins = async () => {
+  if (syncingLogins) return;
+  syncingLogins = true;
+  try { await syncSupplierLogin(); } catch { app.log.warn("Supplier login disablement retry is pending"); }
+  finally { syncingLogins = false; }
+};
+const loginRetry = setInterval(() => void syncLogins(), 30000);
+loginRetry.unref();
+app.addHook("onClose", async () => { clearInterval(loginRetry); });
 let closing = false;
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, async () => {

@@ -1,6 +1,6 @@
 /** Prisma's PostgreSQL pool is bounded per API process. Keep deployment totals
  * below the database/pooler connection budget; preserve provider URL options. */
-export function pooledDatabaseUrl(raw: string, limit = "10", timeout = "10") {
+export function pooledDatabaseUrl(raw: string, limit = "3", timeout = "30") {
   if (!raw) return undefined;
   if (!/^\d+$/.test(limit) || Number(limit) < 1 || Number(limit) > 100 || !/^\d+$/.test(timeout) || Number(timeout) < 1 || Number(timeout) > 300) {
     throw new Error("Invalid database pool settings");

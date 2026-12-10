@@ -7,7 +7,7 @@ export interface SupplierProvisioner {
   deleteUser: (id: string) => Promise<void>;
   sendPasswordSetup?: (email: string) => Promise<boolean>;
 }
-export function supplierProvisioner(): SupplierProvisioner {
+export function supplierProvisioner(purpose: "setup" | "reset" = "setup"): SupplierProvisioner {
   if (!config.supabaseSecretKey || !config.supabaseUrl) throw new PublicError(503, "Supplier account provisioning is not configured. No supplier was created.");
   if (config.postmarkEnabled && (!config.postmarkToken || !config.postmarkFrom || !config.appBaseUrl)) {
     throw new PublicError(503, "Password setup email configuration is incomplete. No supplier was created.");
@@ -35,17 +35,17 @@ export function supplierProvisioner(): SupplierProvisioner {
       link.searchParams.set("token_hash", data.properties.hashed_token);
       link.searchParams.set("type", "recovery");
       link.searchParams.set("next", "/auth/reset-password");
-      return sendSetupEmail(email, link.toString());
+      return sendSetupEmail(email, link.toString(), fetch, purpose);
     } } : {}),
   };
 }
-export async function sendSetupEmail(email: string, link: string, send = fetch) {
+export async function sendSetupEmail(email: string, link: string, send = fetch, purpose: "setup" | "reset" = "setup") {
   // Plain text avoids HTML interpolation of recovery tokens and supplier text.
   const response = await send("https://api.postmarkapp.com/email", {
     method: "POST", signal: AbortSignal.timeout(10000),
     headers: { "Content-Type": "application/json", Accept: "application/json", "X-Postmark-Server-Token": config.postmarkToken },
-    body: JSON.stringify({ From: config.postmarkFrom, To: email, Subject: "Set up your MyloNex supplier password",
-      TextBody: `Your MyloNex supplier account has been created. Choose your password using this link:\n\n${link}\n\nIf you did not expect this account, contact MyloNex support.`,
+    body: JSON.stringify({ From: config.postmarkFrom, To: email, Subject: purpose === "reset" ? "Reset your MyloNex supplier password" : "Set up your MyloNex supplier password",
+      TextBody: `${purpose === "reset" ? "MyloNex Admin requested a password reset for your supplier account." : "Your MyloNex supplier account has been created."} Choose your password using this link:\n\n${link}\n\nIf you did not expect this request, contact MyloNex support.`,
       MessageStream: config.postmarkStream, TrackLinks: "None" }),
   });
   if (!response.ok) return false;

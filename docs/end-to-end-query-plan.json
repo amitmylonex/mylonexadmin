@@ -1,0 +1,112 @@
+[
+  {
+    "QUERY PLAN": [
+      {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 57.63,
+          "Total Cost": 57.69,
+          "Plan Rows": 25,
+          "Plan Width": 45,
+          "Actual Startup Time": 0.436,
+          "Actual Total Time": 0.439,
+          "Actual Rows": 25,
+          "Actual Loops": 1,
+          "Disabled": false,
+          "Shared Hit Blocks": 42,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 57.63,
+              "Total Cost": 57.91,
+              "Plan Rows": 111,
+              "Plan Width": 45,
+              "Actual Startup Time": 0.435,
+              "Actual Total Time": 0.436,
+              "Actual Rows": 25,
+              "Actual Loops": 1,
+              "Disabled": false,
+              "Sort Key": [
+                "created_at DESC",
+                "id"
+              ],
+              "Sort Method": "top-N heapsort",
+              "Sort Space Used": 28,
+              "Sort Space Type": "Memory",
+              "Shared Hit Blocks": 42,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared Written Blocks": 0,
+              "Local Hit Blocks": 0,
+              "Local Read Blocks": 0,
+              "Local Dirtied Blocks": 0,
+              "Local Written Blocks": 0,
+              "Temp Read Blocks": 0,
+              "Temp Written Blocks": 0,
+              "Plans": [
+                {
+                  "Node Type": "Seq Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Relation Name": "communication_requests",
+                  "Alias": "communication_requests",
+                  "Startup Cost": 0,
+                  "Total Cost": 54.5,
+                  "Plan Rows": 111,
+                  "Plan Width": 45,
+                  "Actual Startup Time": 0.019,
+                  "Actual Total Time": 0.386,
+                  "Actual Rows": 111,
+                  "Actual Loops": 1,
+                  "Disabled": false,
+                  "Filter": "(fabric_name ~~* '%Cotton 9%'::text)",
+                  "Rows Removed by Filter": 889,
+                  "Shared Hit Blocks": 42,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared Written Blocks": 0,
+                  "Local Hit Blocks": 0,
+                  "Local Read Blocks": 0,
+                  "Local Dirtied Blocks": 0,
+                  "Local Written Blocks": 0,
+                  "Temp Read Blocks": 0,
+                  "Temp Written Blocks": 0
+                }
+              ]
+            }
+          ]
+        },
+        "Planning": {
+          "Shared Hit Blocks": 69,
+          "Shared Read Blocks": 0,
+          "Shared Dirtied Blocks": 0,
+          "Shared Written Blocks": 0,
+          "Local Hit Blocks": 0,
+          "Local Read Blocks": 0,
+          "Local Dirtied Blocks": 0,
+          "Local Written Blocks": 0,
+          "Temp Read Blocks": 0,
+          "Temp Written Blocks": 0
+        },
+        "Planning Time": 5.083,
+        "Triggers": [],
+        "Execution Time": 0.457
+      }
+    ]
+  }
+]

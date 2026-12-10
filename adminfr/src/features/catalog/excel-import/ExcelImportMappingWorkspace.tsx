@@ -149,7 +149,7 @@ export default function ExcelImportMappingWorkspace({
                                 Current Header: <span className="font-bold text-slate-900">Row {analysis.detectedHeaderRowIndex + 1}</span>
                             </span>
                         </div>
-                        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white max-h-48 overflow-y-auto">
+                        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white max-h-48 overflow-y-auto" role="region" aria-label="Excel worksheet preview, scroll horizontally for more columns" tabIndex={0}>
                             <table className="w-full text-left text-[11px] font-mono">
                                 <tbody className="divide-y divide-slate-100">
                                     {analysis.samplePreviewRows.map((row, rIdx) => (

@@ -37,8 +37,8 @@ export function CatalogControlPage({ onSelectSupplier }: { onSelectSupplier: (id
       </div>
 
       {error && <p role="alert" className="text-red-700">{error}<button className="ml-3 underline" onClick={list.reload}>Retry</button></p>}
-      <div className="flex items-center gap-3"><label className="text-xs">Search suppliers<input className="input ml-2" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} /></label><button className="btn-outline text-xs" disabled={page <= 1} onClick={() => setPage(p => p-1)}>Previous</button><span className="text-xs">Page {page} of {totalPages}</span><button className="btn-outline text-xs" disabled={page >= totalPages} onClick={() => setPage(p => p+1)}>Next</button></div>
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm">
+      <div className="flex flex-wrap items-end gap-3"><label className="text-xs min-w-0 w-full sm:w-auto">Search suppliers<input className="input mt-1" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} /></label><button className="btn-outline text-xs" disabled={page <= 1} onClick={() => setPage(p => p-1)}>Previous</button><span className="text-xs">Page {page} of {totalPages}</span><button className="btn-outline text-xs" disabled={page >= totalPages} onClick={() => setPage(p => p+1)}>Next</button></div>
+      <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-sm" role="region" aria-label="Supplier catalogs, scroll horizontally for more columns" tabIndex={0}>
         {suppliers.length === 0 ? (
           <div className="p-8 text-center text-sm text-ink/60">No suppliers found.</div>
         ) : (

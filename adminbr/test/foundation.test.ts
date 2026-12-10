@@ -8,6 +8,27 @@ import { createApiClient, ApiError } from "../../adminfr/src/services/api-client
 import { safeAdminReturnPath } from "../../adminfr/src/features/auth/auth-navigation.js";
 
 const admin = { id: "foundation-admin", email: "admin@example.invalid", fullName: "Admin", role: "ADMIN" as const };
+test("API requests time out, reject malformed success responses and silently cancel obsolete work", async () => {
+  const errors: ApiError[] = [];
+  const request = createApiClient({ baseUrl: "http://localhost", timeoutMs: 15, getToken: async () => "token",
+    onUnauthorized: () => {}, onError: error => errors.push(error), fetch: async (_url, options) => new Promise((_resolve, reject) => {
+      options!.signal!.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    }) });
+  await assert.rejects(request("/slow"), (e: any) => e.code === "REQUEST_TIMEOUT");
+  assert.equal(errors.length, 1);
+  const controller = new AbortController();
+  const pending = request("/obsolete", { signal: controller.signal });
+  controller.abort();
+  await assert.rejects(pending); assert.equal(errors.length, 1);
+  const stuckSession = createApiClient({ baseUrl: "http://localhost", timeoutMs: 15,
+    getToken: () => new Promise(() => {}), onUnauthorized: () => {}, onError: () => {} });
+  await assert.rejects(stuckSession("/never-sent"), (e: any) => e.code === "REQUEST_TIMEOUT");
+  for (const body of ["<html>Gateway unavailable</html>", "null", "[]"]) {
+    const invalid = createApiClient({ baseUrl: "http://localhost", getToken: async () => undefined,
+      onUnauthorized: () => {}, onError: () => {}, fetch: async () => new Response(body) });
+    await assert.rejects(invalid("/broken"), (e: any) => e.code === "INVALID_RESPONSE");
+  }
+});
 test("namespace guard, ADMIN access, CORS preflight and security headers", async () => {
   let verified = 0;
   const app = buildApp({ resolveSession: async token => {
@@ -65,6 +86,12 @@ test("database role is authoritative and an absent user is forbidden", async () 
 });
 
 test("pool defaults are bounded and preserve Supabase pooler options", () => {
+  const defaults = new URL(pooledDatabaseUrl("postgresql://localhost/test")!);
+  assert.equal(defaults.searchParams.get("connection_limit"), "3");
+  assert.equal(defaults.searchParams.get("pool_timeout"), "30");
+  const explicit = new URL(pooledDatabaseUrl("postgresql://localhost/test?connection_limit=2&pool_timeout=45", "3", "30")!);
+  assert.equal(explicit.searchParams.get("connection_limit"), "2");
+  assert.equal(explicit.searchParams.get("pool_timeout"), "45");
   const url = new URL(pooledDatabaseUrl("postgresql://user:example@localhost/test?pgbouncer=true", "8", "12")!);
   assert.equal(url.searchParams.get("pgbouncer"), "true"); assert.equal(url.searchParams.get("connection_limit"), "8");
   assert.equal(url.searchParams.get("pool_timeout"), "12");

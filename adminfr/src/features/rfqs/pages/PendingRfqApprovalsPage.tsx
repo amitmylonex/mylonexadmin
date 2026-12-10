@@ -31,7 +31,7 @@ export function PendingRfqApprovalsPage({ onSelectRfq }: { onSelectRfq?: (id: st
   return <div className="space-y-6">
     <fieldset disabled={busy} className="space-y-4 min-w-0">
       <div className="rounded-lg border border-ink/10 bg-ink/5 p-4 flex flex-wrap items-end gap-3">
-        <div className="flex-1 min-w-[200px]"><label className="block text-xs text-muted">Bulk Review Note (Optional)<input className="input mt-1" maxLength={2000} placeholder="Optional note for all selected decisions" value={bulkNote} onChange={e => setBulkNote(e.target.value)} /></label><div className="mt-2 flex gap-4 text-xs text-muted" aria-label="Queue metrics">
+        <div className="flex-1 min-w-0 w-full sm:w-auto"><label className="block text-xs text-muted">Bulk Review Note (Optional)<input className="input mt-1" maxLength={2000} placeholder="Optional note for all selected decisions" value={bulkNote} onChange={e => setBulkNote(e.target.value)} /></label><div className="mt-2 flex gap-4 text-xs text-muted" aria-label="Queue metrics">
           <p>Pending review<strong className="ml-1 text-ink">{list.data?.metrics?.pendingCount ?? "—"}</strong></p>
           <p className="mt-1">Urgent priority <strong className="text-amber-700">{list.data?.metrics?.urgentCount ?? "—"}</strong></p>
         </div></div>
@@ -43,7 +43,7 @@ export function PendingRfqApprovalsPage({ onSelectRfq }: { onSelectRfq?: (id: st
         <div className="mt-3 space-y-3"><QueryToolbar list={list} /><p>RFQs can be approved without supplier matches and sourced later. When matches exist, approval also saves dashboard routes and queues eligible WhatsApp notifications. Delivery requires the configured notification worker; non-consented suppliers receive dashboard routing only.</p></div>
       </details>
       <ListFeedback list={list} />
-      <div className="overflow-x-auto rounded-lg border border-ink/10 bg-surface/90">
+      <div className="overflow-x-auto rounded-lg border border-ink/10 bg-surface/90" role="region" aria-label="RFQ approval queue, scroll horizontally for more columns" tabIndex={0}>
         <table className="min-w-full divide-y divide-ink/10 text-sm rfq-approval-table">
           <thead className="bg-ink/5 text-left text-ink/60"><tr>
             <th className="px-4 py-3"><input type="checkbox" aria-label="Select all on this page" checked={Boolean(list.items.length) && selected.length === list.items.length} disabled={list.loading || !!list.error} onChange={e => setSelected(e.target.checked ? list.items.map(r => r.id) : [])} /></th>

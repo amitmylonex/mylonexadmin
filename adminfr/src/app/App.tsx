@@ -111,9 +111,9 @@ export default function App() {
     <AdminAccess identity={session.user.id} onSignOut={handleSignOut}>
       <AdminLayout currentView={route.supplierId&&currentView==="catalog"?"suppliers":currentView} userEmail={session.user.email} onNavigate={setCurrentView} onSignOut={handleSignOut}>
         {/* Main Content Shell with responsive container */}
-        <main className="flex flex-1 flex-col min-w-0 max-w-full overflow-x-hidden">
+        <main id="admin-main" className="flex flex-1 flex-col min-w-0 max-w-full">
           <div className="flex-1 min-w-0 max-w-full">
-            <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 min-w-0">
+            <div className="admin-page w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 min-w-0">
               <Suspense
                 fallback={<LoadingSkeleton label="Loading page" rows={6} />}
               >

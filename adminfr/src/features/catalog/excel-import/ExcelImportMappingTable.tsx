@@ -21,7 +21,7 @@ export default function ExcelImportMappingTable({
     onMappingChange,
 }: ExcelImportMappingTableProps) {
     return (
-        <div className="w-full max-w-full overflow-x-auto rounded-xl border border-slate-300 bg-white shadow-2xs">
+        <div className="w-full max-w-full overflow-x-auto rounded-xl border border-slate-300 bg-white shadow-2xs" role="region" aria-label="Excel column mapping, scroll horizontally for more columns" tabIndex={0}>
             <table className="w-full min-w-[760px] border-collapse text-left text-xs">
                 <thead className="bg-slate-100 border-b-2 border-slate-200">
                     <tr className="text-[11px] font-bold uppercase tracking-wider text-slate-700">

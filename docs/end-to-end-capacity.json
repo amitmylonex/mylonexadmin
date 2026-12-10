@@ -1,0 +1,72 @@
+{
+  "environment": "Windows loopback; PostgreSQL 18; two Node processes; 3 DB connections per API process; synthetic auth resolver with real DB role lookup",
+  "dataset": {
+    "rfqs": 1000,
+    "suppliers": 1,
+    "buyers": 1
+  },
+  "verified": [
+    "same synthetic session across processes",
+    "concurrent manual retry creates one pending match",
+    "write on one instance read on another",
+    "no notification before forwarding",
+    "forward retry changes zero rows",
+    "buyer serializer hides pending and exposes released quote",
+    "invalid pagination",
+    "expired synthetic session",
+    "service after graceful instance removal"
+  ],
+  "metrics": {
+    "list": {
+      "requests": 100,
+      "concurrency": 20,
+      "rps": 224.35,
+      "p95Ms": 140.8,
+      "errors": 0,
+      "elapsedMs": 445.74
+    },
+    "detail": {
+      "requests": 100,
+      "concurrency": 20,
+      "rps": 313.98,
+      "p95Ms": 85.15,
+      "errors": 0,
+      "elapsedMs": 318.5
+    },
+    "search": {
+      "requests": 100,
+      "concurrency": 20,
+      "rps": 208.12,
+      "p95Ms": 138.7,
+      "errors": 0,
+      "elapsedMs": 480.49
+    },
+    "mixed90read10write": {
+      "requests": 100,
+      "concurrency": 20,
+      "rps": 269.78,
+      "p95Ms": 98.09,
+      "errors": 0,
+      "elapsedMs": 370.68
+    }
+  },
+  "limitations": [
+    "Supabase login/provider not exercised",
+    "local balancer removes drained instance explicitly; no production failover claim",
+    "Short bursts only; no sustained-throughput or resource-saturation claim",
+    "Provider auth bypassed; process-local rate budgets multiply with replica count",
+    "no production capacity projection"
+  ],
+  "workloadTarget": {
+    "activeClients": 20,
+    "requestsPerScenario": 100,
+    "p95Ms": 500,
+    "maxErrors": 0,
+    "mix": "three read scenarios plus 90% list reads / 10% manual-match writes"
+  },
+  "quotaProbe": {
+    "extraRequestsOnFirstInstance": 92,
+    "status": 429,
+    "firstObservedBottleneck": "Per-instance authentication verification IP quota (300/minute in source); resource saturation not tested"
+  }
+}

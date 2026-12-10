@@ -13,6 +13,7 @@ async function setup(page: Page, initialStatus = "PENDING") {
     const request = route.request(), url = new URL(request.url());
     const send = (body: object, status = 200) => route.fulfill({status,json:{success:status<400,...body}});
     if (url.pathname.endsWith("/auth/me")) return send({user:{id:"synthetic-admin",role:"ADMIN"}});
+    if (url.pathname.endsWith("/credentials")) return send({users:[],resetLinkSupported:false});
     if (url.pathname === "/api/v1/admin/suppliers") {
       if (fail) return send({error:{message:"Supplier lookup unavailable"}},503);
       const found = supplier.status === url.searchParams.get("status") && supplier.companyName.toLowerCase().includes((url.searchParams.get("search") || "").toLowerCase());
