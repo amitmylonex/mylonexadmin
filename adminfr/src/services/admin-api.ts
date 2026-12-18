@@ -1,4 +1,4 @@
-import { supabase } from "../lib/supabase";
+import { forgetSession, getAccessToken } from "../lib/session";
 import { createApiClient } from "./api-client";
 import { errorNotifications } from "./error-notifications";
 import { redirectToLogin } from "../features/auth/auth-navigation";
@@ -7,11 +7,11 @@ import { queryClient } from "./query-client";
 let expiring: Promise<void> | undefined;
 const request = createApiClient({
   baseUrl: import.meta.env.VITE_API_URL || "http://localhost:4000",
-  getToken: async () => (await supabase.auth.getSession()).data.session?.access_token,
+  getToken: getAccessToken,
   onUnauthorized: async () => {
     queryClient.clear();
     if (!expiring) expiring = (async () => {
-      try { await supabase.auth.signOut({ scope: "local" }); }
+      try { forgetSession(); }
       finally { window.dispatchEvent(new Event("admin-session-expired")); redirectToLogin(); }
     })().finally(() => { expiring = undefined; });
     await expiring;

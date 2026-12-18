@@ -1,5 +1,5 @@
 import {allowAuthVerification, allowAuthEndpoint} from "../../common/auth/request-limit.js";
-import { resolveAdminSession, AdminSessionError } from "./admin-session.js";
+import { resolveAdminSession, AdminSessionError, type LocalVerifier } from "./admin-session.js";
 import { allowAdminWrite } from "./write-limit.js";
 import { FastifyRequest, FastifyReply } from "fastify";
 import { createClient } from "@supabase/supabase-js";
@@ -8,6 +8,16 @@ import { prisma } from "../../infrastructure/db.js";
 import type { UserRole } from "@prisma/client";
 
 const supabase = createClient(config.supabaseUrl, config.supabasePublishableKey);
+
+// MyloNex sign-in tokens: signature checked with the shared secret, session checked in RDS.
+const local: LocalVerifier | null = config.authJwtSecret ? {
+  secret: config.authJwtSecret,
+  credentials: async userId => {
+    const rows = await prisma.$queryRaw<{ session_version: number; email_confirmed_at: Date | null }[]>`
+      SELECT session_version, email_confirmed_at FROM auth_credentials WHERE user_id = ${userId}`;
+    return rows[0] ? { sessionVersion: rows[0].session_version, emailConfirmedAt: rows[0].email_confirmed_at } : null;
+  },
+} : null;
 
 export interface AdminUser {
   id: string;
@@ -23,7 +33,7 @@ declare module "fastify" {
 }
 
 export type AdminSessionResolver = (token: string) => Promise<AdminUser>;
-export function createAdminAuthenticator(resolve: AdminSessionResolver = token => resolveAdminSession(token, supabase.auth, prisma.user)) {
+export function createAdminAuthenticator(resolve: AdminSessionResolver = token => resolveAdminSession(token, supabase.auth, prisma.user, local)) {
  return async function authenticate(
   request: FastifyRequest,
   reply: FastifyReply

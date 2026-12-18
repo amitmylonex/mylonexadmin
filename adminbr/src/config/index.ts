@@ -26,6 +26,8 @@ export const config = {
   supabaseUrl: process.env.SUPABASE_URL || "",
   supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || "",
   supabaseSecretKey: process.env.SUPABASE_SECRET_KEY || "",
+  /** Same value as the user API's AUTH_JWT_SECRET; verifies MyloNex sign-in tokens. */
+  authJwtSecret: process.env.AUTH_JWT_SECRET || "",
   postmarkEnabled: process.env.POSTMARK_ENABLED === "true",
   postmarkToken: process.env.POSTMARK_SERVER_TOKEN || "",
   postmarkFrom: process.env.POSTMARK_FROM_EMAIL || "",

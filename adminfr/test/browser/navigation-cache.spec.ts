@@ -98,14 +98,15 @@ test("same-user auth events and browser focus preserve loaded data", async ({ pa
   await page.goto("/admin/buyers");
   await expect(page.getByRole("link", { name: "Cached Buyer", exact: true })).toBeVisible();
   await page.evaluate(async () => {
-    const session = JSON.parse(localStorage.getItem("sb-127-auth-token")!);
-    const channel = new BroadcastChannel("sb-127-auth-token");
-    channel.postMessage({ event: "TOKEN_REFRESHED", session: { ...session, access_token: session.access_token + "rotated" } });
-    channel.postMessage({ event: "SIGNED_IN", session });
+    // Another tab refreshes the same user's tokens; this tab sees it through the storage event.
+    const key = "mylonex-admin-session";
+    const session = JSON.parse(localStorage.getItem(key)!);
+    const rotated = JSON.stringify({ ...session, accessToken: session.accessToken + "rotated", refreshToken: "rotated-refresh" });
+    localStorage.setItem(key, rotated);
+    window.dispatchEvent(new StorageEvent("storage", { key, newValue: rotated }));
     window.dispatchEvent(new Event("focus"));
     document.dispatchEvent(new Event("visibilitychange"));
     await new Promise(resolve => setTimeout(resolve, 100));
-    channel.close();
   });
   await navigate(page, "Dashboard");
   await navigate(page, "Buyers");
@@ -146,10 +147,13 @@ test("switching account clears the previous account cache and verifies access ag
   await page.goto("/admin/buyers");
   await expect(page.getByRole("link", { name: "Cached Buyer", exact: true })).toBeVisible();
   await page.evaluate(async () => {
-    const session = JSON.parse(localStorage.getItem("sb-127-auth-token")!);
-    const channel = new BroadcastChannel("sb-127-auth-token");
-    channel.postMessage({ event: "SIGNED_IN", session: { ...session, user: { ...session.user, id: "second-admin" } } });
-    await new Promise(resolve => setTimeout(resolve, 100)); channel.close();
+    // Another tab signs in as a different admin.
+    const key = "mylonex-admin-session";
+    const session = JSON.parse(localStorage.getItem(key)!);
+    const next = JSON.stringify({ ...session, user: { ...session.user, id: "second-admin" } });
+    localStorage.setItem(key, next);
+    window.dispatchEvent(new StorageEvent("storage", { key, newValue: next }));
+    await new Promise(resolve => setTimeout(resolve, 100));
   });
   await expect.poll(() => api.count("auth/me")).toBe(2);
   await expect.poll(() => api.count("buyers")).toBe(2);
