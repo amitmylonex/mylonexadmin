@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { supabase } from "../../../lib/supabase";
+import { forgetSession, signIn } from "../../../lib/session";
 import { apiRequest } from "../../../lib/api";
 import { Logo } from "../../../components/layout/Logo";
 import { Lock, Mail, AlertCircle, ShieldCheck, Loader2 } from "lucide-react";
@@ -20,30 +20,19 @@ export function LoginPage({
     setIsLoading(true);
 
     try {
-      const { data, error: authError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
+      const session = await signIn(email, password);
 
-      if (authError) {
-        setError(authError.message);
+      // Fast role verification against Fastify backend to ensure account has ADMIN role
+      try {
+        await apiRequest("/api/v1/admin/auth/me");
+      } catch (failure: any) {
+        if (failure.status === 401 || failure.status === 403) forgetSession();
+        setError(failure.message || "Admin access could not be verified. Check the API connection and retry.");
         setIsLoading(false);
         return;
       }
 
-      if (data?.session) {
-        // Fast role verification against Fastify backend to ensure account has ADMIN role
-        try {
-          await apiRequest("/api/v1/admin/auth/me");
-        } catch (failure: any) {
-          if (failure.status === 401 || failure.status === 403) await supabase.auth.signOut({ scope: "local" });
-          setError(failure.message || "Admin access could not be verified. Check the API connection and retry.");
-          setIsLoading(false);
-          return;
-        }
-
-        onLoginSuccess(data.session);
-      }
+      onLoginSuccess(session);
     } catch (err: any) {
       setError(err.message || "Failed to sign in. Please try again.");
       setIsLoading(false);

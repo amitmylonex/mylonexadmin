@@ -1,7 +1,7 @@
 import { useAdminRoute } from "../routes/useAdminRoute";
 import { AdminAccess } from "../features/auth/AdminAccess";
 import React, { useEffect, useState, useRef, Suspense } from "react";
-import { supabase } from "../lib/supabase";
+import { getSession, onSessionChange, signOut } from "../lib/session";
 import { LoginPage } from "../features/auth/pages/LoginPage";
 import { redirectToLogin, restoreAdminRoute } from "../features/auth/auth-navigation";
 import { FabricLoader } from "../components/FabricLoader";
@@ -33,26 +33,9 @@ export default function App() {
       setLoading(false);
     };
 
-    // Check stored session
-    supabase.auth
-      .getSession()
-      .then(({ data: { session } }) => {
-        if (isMounted) {
-          applySession(session);
-        }
-      })
-      .catch((err) => {
-        console.error("Session restore error:", err);
-        if (isMounted) setLoading(false);
-      });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      if (isMounted) {
-        applySession(newSession);
-      }
-    });
+    // Restore the stored session; the admin API re-verifies it (and the ADMIN role) on first request.
+    applySession(getSession());
+    const unsubscribe = onSessionChange(nextSession => applySession(nextSession));
 
     // Safety timeout: Never stay stuck on full-screen loading for more than 1.5s
     const timeout = setTimeout(() => {
@@ -64,13 +47,12 @@ export default function App() {
     return () => {
       isMounted = false;
       clearTimeout(timeout);
-      subscription.unsubscribe();
+      unsubscribe();
     };
   }, []);
 
   const handleSignOut = async () => {
-    const { error } = await supabase.auth.signOut({ scope: "local" });
-    if (error) throw error;
+    await signOut();
     queryClient.clear();
     setSession(null);
     redirectToLogin();

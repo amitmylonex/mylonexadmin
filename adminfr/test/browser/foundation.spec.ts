@@ -13,7 +13,7 @@ async function setup(page: Page, authenticated = true, role = "ADMIN") {
     const expires = Math.floor(Date.now() / 1000) + 3600;
     const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
     const token = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: "synthetic-admin", exp: expires, role: "authenticated" })}.synthetic`;
-    localStorage.setItem("sb-127-auth-token", JSON.stringify({ access_token: token, refresh_token: "synthetic-refresh", expires_at: expires, expires_in: 3600, token_type: "bearer", user: { id: "synthetic-admin", email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() } }));
+    localStorage.setItem("mylonex-admin-session", JSON.stringify({ accessToken: token, refreshToken: "synthetic-refresh", expiresAt: expires * 1000, user: { id: "synthetic-admin", email } }));
   }, { email });
   return () => { expire = true; };
 }
@@ -105,4 +105,29 @@ test('database verification outage shows the cause and Retry verifies access aga
  unavailable=false;
  await page.getByRole('button',{name:'Retry',exact:true}).click();
  await expect(page.locator('#admin-sidebar')).toBeVisible();
+});
+
+test("sign-in uses the MyloNex auth API, stores the session and verifies the Admin role", async ({ page }) => {
+  await setup(page, false);
+  const logins: unknown[] = [];
+  await page.route("http://127.0.0.1:4184/api/v1/auth/login", async route => {
+    const body = route.request().postDataJSON();
+    logins.push(body);
+    const ok = body.password === "correct-password";
+    await route.fulfill({ status: ok ? 200 : 400, headers: { "access-control-allow-origin": "*" }, json: ok
+      ? { accessToken: "header.payload.sig", refreshToken: "refresh-1", expiresIn: 900, tokenType: "bearer", user: { id: "synthetic-admin", email, role: "ADMIN", fullName: null } }
+      : { message: "Invalid email or password." } });
+  });
+  await page.goto("/login");
+  await page.getByPlaceholder("admin@mylonex.com").fill(" Admin@Example.invalid ");
+  await page.getByPlaceholder("••••••••").fill("wrong");
+  await page.getByRole("button", { name: /sign in/i }).click();
+  await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
+  await page.getByPlaceholder("••••••••").fill("correct-password");
+  await page.getByRole("button", { name: /sign in/i }).click();
+  await expect(page.locator("#admin-sidebar")).toBeVisible();
+  expect(logins.at(-1)).toEqual({ email: "admin@example.invalid", password: "correct-password" });
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("mylonex-admin-session")!));
+  expect(stored.refreshToken).toBe("refresh-1");
+  expect(stored.user.id).toBe("synthetic-admin");
 });
